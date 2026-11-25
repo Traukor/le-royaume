@@ -760,8 +760,10 @@ Connectez-vous, approuvez la charte si ce n'est pas encore fait, et faites le to
       const titre = el('h2', { textContent: 'Charte' });
       const lien = el('a', { href: 'charte.html', target: '_blank', textContent: 'Lire la charte' });
       if (officier || gere) {
-        const [{ data: signes, error }, { data: roster, error: e2 }] = await Promise.all([
-          sb.from('signatures').select('joueur, nom, le'), sb.from('roster').select('joueur, pseudo, grade')]);
+        const [{ data: signes, error }, { data: roster, error: e2 }, { data: notes }] = await Promise.all([
+          sb.from('signatures').select('joueur, nom, le'), sb.from('roster').select('joueur, pseudo, grade'),
+          // officiers : notes lisibles dans la bulle de la colonne Note (mêmes notes que la fiche : d'officiers + ses perso)
+          gere ? { data: [] } : sb.from('notes').select('joueur, texte, cachee, le, auteur_nom').or(`cachee.eq.false,auteur.eq.${moi}`).order('le', { ascending: false })]);
         if (n !== demandeCharte) return;
         if (error || e2) return blocCharte.replaceChildren(titre, el('p', { textContent: 'Signatures indisponibles pour le moment.' }));
         const message = el('p', { className: 'vide' });
@@ -780,15 +782,20 @@ Connectez-vous, approuvez la charte si ce n'est pas encore fait, et faites le to
           ...signes.filter(g => !duRoster.has(g.joueur)).map(g => ({ joueur: g.joueur, pseudo: g.nom ?? '?', grade: 'Parti du Discord', signe: g, requise: true }))]
           .sort((a, b) => rang(a) - rang(b) || a.pseudo.localeCompare(b.pseudo, 'fr'));
         const date = d => new Date(d).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
+        const bulle = new Map();
+        for (const x of notes ?? []) bulle.set(x.joueur, [...(bulle.get(x.joueur) ?? []),
+          `${date(x.le)} · ${x.auteur_nom ?? '?'}${x.cachee ? ' (perso)' : ''} : ${x.texte}`]);
         return blocCharte.replaceChildren(titre,
           el('p', {}, `${signes.length} signature${signes.length > 1 ? 's' : ''} · ${comptes.filter(c => !c.signe && c.requise).length} compte(s) du Discord sans signature (invités non comptés). `, lien),
           el('div', { className: 'stats' }, el('table', {},
-            el('thead', {}, el('tr', {}, ...['Joueur', 'Grade', 'Charte', ...(gere ? [''] : [])].map(t => el('th', { textContent: t })))),
+            el('thead', {}, el('tr', {}, ...['Joueur', 'Grade', 'Charte', ...(gere ? [''] : ['Note'])].map(t => el('th', { textContent: t })))),
             el('tbody', {}, ...comptes.map(c => el('tr', {},
               // officiers : le pseudo ouvre la fiche du joueur (présence, loots, notes des officiers)
               el('td', {}, gere ? c.pseudo : el('button', { className: 'lien', type: 'button', textContent: c.pseudo, onclick: () => suivi(c.joueur, c.pseudo) })),
               el('td', { textContent: c.grade }),
               el('td', { textContent: c.signe ? 'Signée le ' + date(c.signe.le) : c.requise ? 'Non signée' : 'Non requise' }),
+              !gere && el('td', {}, bulle.has(c.joueur) && el('span', { className: 'bulle', textContent: '📝', tabIndex: 0,
+                title: bulle.get(c.joueur).join('\n\n'), ariaLabel: 'Notes : ' + bulle.get(c.joueur).join(' · ') })),
               gere && el('td', {}, c.signe && el('button', { className: 'retirer', type: 'button', textContent: '×', title: 'Retirer la signature',
                 ariaLabel: 'Retirer la signature de ' + c.pseudo, onclick: retirer(c.signe) }))))))),
           message,
