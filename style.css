@@ -295,3 +295,7 @@ button.btn { background: transparent; color: var(--gold); font-size: 1rem; curso
 .notes li { margin-bottom: 10px; }
 .btn[hidden] { display: none; }
 .bulle { cursor: help; }
+.bulle-texte { position: fixed; z-index: 30; max-width: min(360px, calc(100vw - 16px)); padding: 8px 12px; white-space: pre-line; text-align: left;
+  font: .85rem/1.45 "Lora", serif; color: var(--text); background: var(--panel); border: 1px solid var(--gold); border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .5); pointer-events: none; }
+.bulle-texte[hidden] { display: none; }

@@ -754,6 +754,24 @@ Connectez-vous, approuvez la charte si ce n'est pas encore fait, et faites le to
     let demandeCharte = 0;
     const blocPassage = el('section', { className: 'absences passage', hidden: true }); // postulants seulement, en haut de l'espace
 
+    // icône 📝 avec une bulle au survol ou au toucher (focus) ; la bulle est en position fixe dans le body pour ne pas être
+    // coupée par le défilement du tableau
+    const bulleTexte = el('div', { className: 'bulle-texte', role: 'tooltip', hidden: true });
+    document.body.append(bulleTexte);
+    function iconeBulle(texte) {
+      const montrer = e => {
+        bulleTexte.textContent = texte;
+        bulleTexte.hidden = false;
+        const r = e.currentTarget.getBoundingClientRect(), b = bulleTexte.getBoundingClientRect();
+        bulleTexte.style.left = Math.max(8, Math.min(r.right - b.width, innerWidth - b.width - 8)) + 'px';
+        bulleTexte.style.top = (r.bottom + 6 + b.height < innerHeight ? r.bottom + 6 : Math.max(8, r.top - 6 - b.height)) + 'px';
+      };
+      const cacher = () => bulleTexte.hidden = true;
+      return el('span', { className: 'bulle', textContent: '📝', tabIndex: 0, ariaLabel: 'Notes : ' + texte,
+        onmouseenter: montrer, onfocus: montrer, onmouseleave: cacher, onblur: cacher });
+    }
+    addEventListener('scroll', () => bulleTexte.hidden = true, true);
+
     async function chargerCharte() {
       const n = ++demandeCharte, gere = vue === 'gestion'; // vues changées vite : seule la dernière réponse s'affiche
       blocPassage.hidden = true;
@@ -794,8 +812,7 @@ Connectez-vous, approuvez la charte si ce n'est pas encore fait, et faites le to
               el('td', {}, gere ? c.pseudo : el('button', { className: 'lien', type: 'button', textContent: c.pseudo, onclick: () => suivi(c.joueur, c.pseudo) })),
               el('td', { textContent: c.grade }),
               el('td', { textContent: c.signe ? 'Signée le ' + date(c.signe.le) : c.requise ? 'Non signée' : 'Non requise' }),
-              !gere && el('td', {}, bulle.has(c.joueur) && el('span', { className: 'bulle', textContent: '📝', tabIndex: 0,
-                title: bulle.get(c.joueur).join('\n\n'), ariaLabel: 'Notes : ' + bulle.get(c.joueur).join(' · ') })),
+              !gere && el('td', {}, bulle.has(c.joueur) && iconeBulle(bulle.get(c.joueur).join('\n\n'))),
               gere && el('td', {}, c.signe && el('button', { className: 'retirer', type: 'button', textContent: '×', title: 'Retirer la signature',
                 ariaLabel: 'Retirer la signature de ' + c.pseudo, onclick: retirer(c.signe) }))))))),
           message,
