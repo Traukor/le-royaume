@@ -792,13 +792,13 @@ Connectez-vous, approuvez la charte si ce n'est pas encore fait, et faites le to
           if (error) return message.textContent = 'Le retrait a échoué : ' + error.message;
           chargerCharte();
         };
-        // comptes du Discord par grade (chef de guilde, officiers, membres, postulants, invités, sans rôle), puis les
+        // officiers : ordre alphabétique ; gestion : comptes du Discord par grade (chef de guilde, officiers, membres, postulants, invités, sans rôle), puis les
         // signataires partis du Discord ; ordre alphabétique dans chaque grade
         const signature = new Map(signes.map(g => [g.joueur, g]));
         const duRoster = new Set(roster.map(m => m.joueur));
         const comptes = [...roster.map(m => ({ joueur: m.joueur, pseudo: m.pseudo, grade: GRADES[m.grade], signe: signature.get(m.joueur), requise: m.grade !== 'invite' })),
           ...signes.filter(g => !duRoster.has(g.joueur)).map(g => ({ joueur: g.joueur, pseudo: g.nom ?? '?', grade: 'Parti du Discord', signe: g, requise: true }))]
-          .sort((a, b) => rang(a) - rang(b) || a.pseudo.localeCompare(b.pseudo, 'fr'));
+          .sort((a, b) => (gere ? rang(a) - rang(b) : 0) || a.pseudo.localeCompare(b.pseudo, 'fr'));
         const date = d => new Date(d).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
         const bulle = new Map();
         for (const x of notes ?? []) bulle.set(x.joueur, [...(bulle.get(x.joueur) ?? []),

@@ -405,10 +405,10 @@ create policy signer on public.signatures for insert with check ((select public.
 drop policy if exists retirer on public.signatures;
 create policy retirer on public.signatures for delete using ((select public.est_gestion()));
 
--- Signataires, affichés publiquement sous la charte (charte.html, sans connexion).
+-- Signataires, affichés publiquement sous la charte (charte.html, sans connexion), dans l'ordre de signature.
 create or replace function public.signataires() returns setof text
 language sql stable security definer set search_path = '' as $$
-  select nom from public.signatures where nom is not null order by lower(nom)
+  select nom from public.signatures where nom is not null order by le, nom
 $$;
 grant execute on function public.signataires() to anon;
 
